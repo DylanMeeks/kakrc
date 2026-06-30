@@ -9,9 +9,6 @@ evaluate-commands %sh{
 bundle-noload kak-bundle https://codeberg.org/jdugan6240/kak-bundle
 
 eval %sh{ kak-tree-sitter -dks --init $kak_session }
-# hook global WinSetOption filetype=.* %{
-#     tree-sitter-enable-window
-# }
 
 colorscheme gruber-darker
 
@@ -53,6 +50,8 @@ evaluate-commands %sh{
     printf "define-command -override echo-to-clipboard -params .. %%{ echo -to-shell-script '%s' -- %%arg{@} }" "$copy"
 }
 
+# Plugins
+# ─────────────────────────
 bundle kak-harpoon https://codeberg.org/raiguard/kak-harpoon.git %{
     harpoon-add-bindings
 }
@@ -102,9 +101,29 @@ bundle fzf.kak https://github.com/andreyorst/fzf.kak %{
 
 bundle kak-ansi https://github.com/eraserhd/kak-ansi.git
 bundle-install-hook kak-ansi %{
- nop %sh{
-    plugins="$kak_config/bundle"
-    cd $plugins/kak-ansi
-    eval %sh{make}
- }
+    nop %sh{
+        plugins="$kak_config/bundle"
+        cd $plugins/kak-ansi
+        make
+    }
+}
+
+bundle git-async.kak 'https://github.com/evannjohnson/git-async.kak' %{
+    hook global -group git-gutter-setup BufCreate /.* %{
+        add-highlighter buffer/git-diff flag-lines Default git_diff_flags
+        try %{ git show-diff }
+
+        hook buffer -group git-gutter-buffer FocusIn .* %{
+            try %{ git-async update-diff }
+        }
+        hook buffer -group git-gutter-buffer BufReload .* %{
+            try %{ git-async update-diff }
+        }
+        hook buffer -group git-gutter-buffer BufWritePost .* %{
+            try %{ git-async update-diff }
+        }
+        hook buffer -group git-gutter-buffer NormalIdle .* %{
+            try %{ git-async update-diff }
+        }
+    }
 }
