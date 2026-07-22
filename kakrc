@@ -14,14 +14,22 @@ colorscheme gruber-darker
 
 add-highlighter global/ number-lines -relative -hlcursor -separator "  " -cursor-separator " |"
 add-highlighter global/ show-matching
-add-highlighter global/ show-whitespaces -lf "" -spc " " -nbsp "+" -tab ">" -tabpad " " -indent ">"
+add-highlighter global/ show-whitespaces -lf "" -spc "-" -nbsp "+" -tab ">" -tabpad " " -indent ">"
+# add-highlighter global/ wrap -word -indent -width 80 -marker ">>"
+
+hook global WinSetOption filetype=markdown|typst|text %{
+    set window autowrap_column 80
+    autowrap-enable
+}
 
 set-option global tabstop 4
 set-option global indentwidth 4
 set-option global scrolloff 8,3
-
 set-option global ui_options terminal_assistant=none
 
+map global normal = '|fmt -w $kak_opt_autowrap_column<ret>'
+
+# ─────────────────────────
 # System clipboard handling
 # ─────────────────────────
 evaluate-commands %sh{
@@ -50,6 +58,7 @@ evaluate-commands %sh{
     printf "define-command -override echo-to-clipboard -params .. %%{ echo -to-shell-script '%s' -- %%arg{@} }" "$copy"
 }
 
+# ─────────────────────────
 # Plugins
 # ─────────────────────────
 bundle kak-harpoon https://codeberg.org/raiguard/kak-harpoon.git %{
@@ -88,7 +97,7 @@ map global object t     '<a-;>lsp-object Class Interface Module Namespace Struct
 map global object d     '<a-;>lsp-diagnostic-object error warning<ret>'                -docstring 'LSP errors and warnings'
 map global object D     '<a-;>lsp-diagnostic-object error<ret>'                        -docstring 'LSP errors'
 
-bundle fzf.kak https://github.com/andreyorst/fzf.kak %{
+bundle fzf.kak 'https://github.com/andreyorst/fzf.kak' %{
     require-module fzf
     set-option global fzf_highlight_command "bat"
     require-module fzf-grep
@@ -99,14 +108,19 @@ bundle fzf.kak https://github.com/andreyorst/fzf.kak %{
     map -docstring "fzf mode" global user f ": fzf-mode<ret>"
 }
 
-bundle kak-ansi https://github.com/eraserhd/kak-ansi.git
-bundle-install-hook kak-ansi %{
+bundle kak-ansi 'https://github.com/eraserhd/kak-ansi.git' %{
     nop %sh{
         plugins="$kak_config/bundle"
         cd $plugins/kak-ansi
         make
     }
 }
+
+# ▏, ▍, █
+set-option global git_diff_add_char "▏"
+set-option global git_diff_mod_char "▏"
+set-option global git_diff_del_char "_"
+set-option global git_diff_top_char "‾"
 
 bundle git-async.kak 'https://github.com/evannjohnson/git-async.kak' %{
     hook global -group git-gutter-setup BufCreate /.* %{
