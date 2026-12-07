@@ -1,3 +1,5 @@
+# source "%val{config}/rc/rex.kak"
+
 evaluate-commands %sh{
   # We're assuming the default bundle_path here...
   plugins="$kak_config/bundle"
@@ -16,11 +18,6 @@ add-highlighter global/ number-lines -relative -hlcursor -separator "  " -cursor
 add-highlighter global/ show-matching
 add-highlighter global/ show-whitespaces -lf "" -spc "-" -nbsp "+" -tab ">" -tabpad " " -indent ">"
 # add-highlighter global/ wrap -word -indent -width 80 -marker ">>"
-
-hook global WinSetOption filetype=markdown|typst|text %{
-    set window autowrap_column 80
-    autowrap-enable
-}
 
 set-option global tabstop 4
 set-option global indentwidth 4
@@ -122,8 +119,8 @@ bundle kak-ansi 'https://github.com/eraserhd/kak-ansi.git' %{
 }
 
 # ▏, ▍, █
-set-option global git_diff_add_char "▏"
-set-option global git_diff_mod_char "▏"
+set-option global git_diff_add_char "▍"
+set-option global git_diff_mod_char "▍"
 set-option global git_diff_del_char "_"
 set-option global git_diff_top_char "‾"
 
