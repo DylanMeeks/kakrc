@@ -27,35 +27,13 @@ set-option global indentwidth 4
 set-option global scrolloff 8,3
 set-option global ui_options terminal_assistant=none
 
-map global normal = '|fmt -w $kak_opt_autowrap_column<ret>'
+source "%val{config}/lsp-servers.kak"
+source "%val{config}/formatters.kak"
+source "%val{config}/clipboard.kak"
 
-# ─────────────────────────
-# System clipboard handling
-# ─────────────────────────
-evaluate-commands %sh{
-    if [ -n "$SSH_TTY" ]; then
-        copy='printf "\033]52;;%s\033\\" $(base64 | tr -d "\n") > $( [ -n "$kak_client_pid" ] && echo /proc/$kak_client_pid/fd/0 || echo /dev/tty )'
-        paste='printf "paste unsupported through ssh"'
-        backend="OSC 52"
-    else
-        case $(uname) in
-            Linux)
-                if [ -n "$WAYLAND_DISPLAY" ]; then
-                    copy="wl-copy -p"; paste="wl-paste -p"; backend=Wayland
-                else
-                    copy="xclip -i"; paste="xclip -o"; backend=X11
-                fi
-                ;;
-            Darwin)  copy="pbcopy"; paste="pbpaste"; backend=OSX ;;
-        esac
-    fi
-
-    printf "map global user -docstring 'paste (after) from clipboard' p '<a-!>%s<ret>'\n" "$paste"
-    printf "map global user -docstring 'paste (before) from clipboard' P '!%s<ret>'\n" "$paste"
-    printf "map global user -docstring 'yank to primary' y '<a-|>%s<ret>:echo -markup %%{{Information}copied selection to %s primary}<ret>'\n" "$copy" "$backend"
-    printf "map global user -docstring 'yank to clipboard' Y '<a-|>%s<ret>:echo -markup %%{{Information}copied selection to %s clipboard}<ret>'\n" "$copy -selection clipboard" "$backend"
-    printf "map global user -docstring 'replace from clipboard' R '|%s<ret>'\n" "$paste"
-    printf "define-command -override echo-to-clipboard -params .. %%{ echo -to-shell-script '%s' -- %%arg{@} }" "$copy"
+# yazi's bulk rename file: drop the buffer once the client editing it closes
+hook global BufOpenFile .*/bulk-rename-\d+ %{
+    hook -always buffer ClientClose .* "delete-buffer! %val{hook_param}"
 }
 
 # ─────────────────────────
@@ -71,10 +49,37 @@ bundle kak-byline https://codeberg.org/ficd/byline.kak.git %{
     map global normal X ": byline-drag-up<ret>"
 }
 
+bundle pickers.kak https://codeberg.org/kmafeni04/pickers.kak.git %{
+    set-option global grepcmd 'rg --column --with-filename --line-number --no-heading'
+}
+declare-user-mode pickers
+map global user o        ':enter-user-mode pickers<ret>'  -docstring 'pickers mode'
+map global pickers b     ':pickers-buffer<ret>'           -docstring 'Open fuzzy buffer picker'
+map global pickers i     ':pickers-buffer-info<ret>'      -docstring 'Show currently open buffers'
+map global pickers a     ':pickers-buffer-alternate<ret>' -docstring 'Switch to previously opened buffer'
+map global pickers f     ':pickers-file<ret>'             -docstring 'Open fuzzy file picker in git root or current working directory'
+map global pickers o     ':pickers-file-cbd<ret>'         -docstring "Open fuzzy file picker in current buffer's directory"
+map global pickers g     ':pickers-grep<ret>'             -docstring "Open grep picker in git root"
+map global pickers <a-g> ':pickers-grep-cbd<ret>'         -docstring "Open grep picker in buffer's directory"
+
+hook global WinCreate \*pickers-grep\* %{
+  map window normal <ret> ':pickers-grep-open<ret>'
+  map window normal <a-ret> "%%s<ret>)" -docstring "Select all matched grep text"
+  alias window write pickers-grep-write
+  alias window w pickers-grep-write
+}
+hook global WinCreate \*pickers-file\* %{
+  map window normal <ret> ':pickers-file-open<ret>'
+}
+hook global WinCreate \*pickers-buffer\* %{
+  map window normal <ret> ':pickers-buffer-open<ret>'
+}
+
 bundle kak-lsp https://github.com/kakoune-lsp/kakoune-lsp %{
     try %{
         eval %sh{kak-lsp}
     }
+    set-option global lsp_snippet_support false
     lsp-enable
 }
 bundle-install-hook kak-lsp %{
